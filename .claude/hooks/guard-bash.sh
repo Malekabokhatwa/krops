@@ -370,11 +370,14 @@ check() {
       in_list "$p1" publish yank owner login logout && deny "publishing crates is not allowed" ;;
     toolbox-run.sh|bootstrap.sh|pivot.sh|teardown.sh|aws-e2e-virtualized.sh|stage-and-create-cluster.sh|krops-bootstrap)
       [ "$agent" = lifecycle-verifier ] || deny "only lifecycle-verifier runs lifecycle commands"
-      deny "run lifecycle commands only as '/Users/.../krops/.claude/bin/local-lifecycle <bootstrap|teardown> <local-host|--no-profile>'" ;;
+      deny "run lifecycle commands only as '/Users/.../krops/.claude/bin/local-lifecycle bootstrap local-host' or '... teardown <local-host|--no-profile>'" ;;
     local-lifecycle)
       [ "$agent" = lifecycle-verifier ] || deny "only lifecycle-verifier runs lifecycle commands"
-      { [ $# -eq 2 ] && in_list "$1" bootstrap teardown && in_list "$2" local-host --no-profile; } \
-        || deny "allowed forms: local-lifecycle <bootstrap|teardown> <local-host|--no-profile>" ;;
+      # --no-profile is teardown-only: bootstrap without a profile defaults to aws
+      case "$*" in
+        "bootstrap local-host"|"teardown local-host"|"teardown --no-profile") ;;
+        *) deny "allowed forms: local-lifecycle bootstrap local-host, local-lifecycle teardown <local-host|--no-profile>" ;;
+      esac ;;
   esac
   return 0
 }
